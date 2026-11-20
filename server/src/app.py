@@ -53,13 +53,10 @@ STATE_FILE = os.environ.get("STATE_FILE", "/data/state.json")
 # Below it the source runs dry against the recently-shown list and repeats.
 MIN_PERSON_PHOTOS = int(os.environ.get("MIN_PERSON_PHOTOS", "20"))
 PEOPLE_RECOUNT_SECONDS = int(os.environ.get("PEOPLE_RECOUNT_SECONDS", str(24 * 3600)))
-# A FAILED count must not cost a whole day. On 2026-09-22 this container came
-# up before Immich was listening, the one daily count died on a refused
-# connection, and /people served {} for the next 22 hours -- which in Home
-# Assistant meant the three "Include <person>" switches were never created and
-# the People source had nobody to draw from. Nothing was broken; the renderer
-# had simply asked once, at the only moment in the day the answer was
-# unavailable.
+# A FAILED count must not cost a whole day. If this container comes up before
+# Immich is listening, a single daily count dies on a refused connection and
+# /people serves {} for the next 22 hours: Home Assistant never creates the
+# "Include <person>" switches and the People source has nobody to draw from.
 #
 # So a failure retries, and the wait GROWS rather than hammering: a frame that
 # refreshes every three days gains nothing from asking Immich every thirty
@@ -67,7 +64,7 @@ PEOPLE_RECOUNT_SECONDS = int(os.environ.get("PEOPLE_RECOUNT_SECONDS", str(24 * 3
 # co-start in the first minute and a longer Immich outage without noise.
 PEOPLE_RETRY_FIRST_SECONDS = 30
 PEOPLE_RETRY_MAX_SECONDS = 15 * 60
-# AN OTA WINDOW THIS LONG MEANS SOMEBODY IS ABOUT TO FLASH (2026-10-22).
+# AN OTA WINDOW THIS LONG MEANS SOMEBODY IS ABOUT TO FLASH.
 # The firmware holds its OTA window only after a download (the delay lives in
 # `on_download_finished`), so a wake that only checks sleeps after ~7 seconds
 # whatever the window says. The default is 20 seconds; nothing sets a minute or
@@ -77,17 +74,15 @@ PEOPLE_RETRY_MAX_SECONDS = 15 * 60
 # picture does not change, the schedule does not move, and the panel stays up
 # for the window.
 FLASH_WINDOW_SECONDS = 60
-# WAKE ON THE SCHEDULE'S CLOCK, NOT THE PANEL'S (2026-10-26).
-# `sleep_seconds` used to be the bare interval, so the checks were a
-# free-running timer that walked around the clock: 06:57, 12:54, 18:50,
-# 00:46, 06:42. The 06:42 check was told "next draw 07:00" and slept six
-# hours, so the 07:00 photo went up at about 12:40. Now every wake sleeps
-# until the next SLOT: wall-clock times anchored on the draw hour (07:00,
-# 13:00, 19:00, 01:00 at six hours), worked out in local time so a clock
-# change moves nothing.
+# WAKE ON THE SCHEDULE'S CLOCK, NOT THE PANEL'S.
+# `sleep_seconds` is not the bare interval: a free-running timer would walk
+# around the clock, and a check that wakes early is told "next draw 07:00" and
+# sleeps a whole interval past it. Every wake sleeps until the next SLOT:
+# wall-clock times anchored on the draw hour (07:00, 13:00, 19:00, 01:00 at six
+# hours), worked out in local time so a clock change moves nothing.
 #
-# The panel's deep-sleep clock runs FAST, about 1.1 % (measured 25-26 Oct
-# 2026: six commanded hours came back as 5 h 56 min). So the sleep is
+# The panel's deep-sleep clock runs FAST, about 1.1 % (six commanded hours
+# come back as 5 h 56 min). So the sleep is
 # stretched by RTC_FAST_ALLOWANCE and a margin is added on top, to land just
 # after a slot rather than just before it. A wake that still lands early is
 # the cheap failure: the next slot is minutes away, so it naps until then
@@ -253,10 +248,10 @@ class Source:
             LOG.warning("could not read %s, using defaults: %s", self.path, exc)
 
     def save(self) -> None:
-        """Write the source and settings ATOMICALLY (2026-10-22 review).
+        """Write the source and settings ATOMICALLY.
 
-        This wrote the live file in place, so a crash or a full volume
-        mid-write left half a JSON document, and `load` then fell back to
+        Writing the live file in place would let a crash or a full volume
+        mid-write leave half a JSON document, and `load` would fall back to
         Random and the defaults: the household's choice gone without a word.
         A temporary file beside it, flushed and fsynced, then renamed over
         it, means the file on disk is always the old one or the new one.
@@ -312,9 +307,9 @@ class Source:
             raise ValueError("mode 'person' needs a person name")
         if mode == "album" and not (album or self.album):
             raise ValueError("mode 'album' needs an album name")
-        # Validate what the source will BE, not what it was: passing an empty
-        # query used to pass this check on the strength of the old term and
-        # then blank it, leaving mode 'search' with nothing to search for.
+        # Validate what the source will BE, not what it was: an empty query
+        # must not pass on the strength of the existing term and then blank it,
+        # leaving mode 'search' with nothing to search for.
         if mode == "search" and not (self.query if query is None else query.strip()):
             raise ValueError("mode 'search' needs something to search for")
         self.mode = mode
@@ -368,14 +363,12 @@ class FrameStore:
         # so the check itself has to be the evidence. 0 means "the panel has
         # never called".
         #
-        # SAVED TO DISK since 2026-09-24. It used to live only in memory, on
-        # the grounds that 0 after a restart was "honest rather than stale".
-        # But a saved wake time is not stale: it records a real event and its
-        # AGE says how old it is. Keeping it in memory meant every renderer
-        # restart -- every deploy, several a day -- blanked Home Assistant's
+        # SAVED TO DISK. A saved wake time is not stale: it records a real
+        # event and its AGE says how old it is. Held only in memory, every
+        # renderer restart -- every deploy -- would blank Home Assistant's
         # Last check-in and the dashboard's Next wake for up to a whole sleep
-        # interval, on a frame that was fine. The draw time was always
-        # persisted (the frame sidecar's `_fetched_at`); the heartbeat now is too.
+        # interval, on a frame that was fine. The draw time is persisted too
+        # (the frame sidecar's `_fetched_at`).
         self.last_wake_at = 0.0
         self.fetched_at: float | None = None
         # name -> {"landscape": n, "eligible": bool}. Counting means paging
@@ -387,7 +380,7 @@ class FrameStore:
         self.people_ready = threading.Event()
         self._albums: list[str] = []
         self.lock = threading.Lock()
-        # NEXT IS A PREVIEW (2026-09-24). After the panel collects the newest
+        # NEXT IS A PREVIEW. After the panel collects the newest
         # photo, the next one is rendered straight away and HELD for the
         # scheduled draw, so Home Assistant's "Up next" shows the photo that
         # will actually go up on Sunday instead of repeating the one already
@@ -463,7 +456,7 @@ class FrameStore:
         It lived only in memory, so every renderer restart -- every deploy,
         several a day -- forgot it, and the photos just shown were eligible
         again at once. With the album cycling properly that forgetting is
-        what would still bring repeats back (2026-09-25).
+        what would still bring repeats back.
         """
         path = self._recent_path()
         try:
@@ -691,13 +684,12 @@ class FrameStore:
     def _refresh_due_at(self) -> dt.datetime | None:
         """The moment the next DRAW is due, in local time; None before the first.
 
-        THE ONE PLACE this is worked out (2026-10-22 review). It used to be
-        done three times, each on `fromtimestamp(...).astimezone()`, which
-        carries the FIXED offset of the last collection. Adding days kept that
-        offset across a clock change, so after 25 Oct 2026 "07:00" meant 06:00
-        GMT to Home Assistant while the panel drew at 07:00 GMT. Now the date
-        and hour are wall-clock (naive local) and the offset is the one true
-        on the due date.
+        THE ONE PLACE this is worked out. `fromtimestamp(...).astimezone()`
+        would carry the FIXED offset of the last collection, which adding days
+        keeps across a clock change ("07:00" would read as 06:00 GMT to Home
+        Assistant while the panel drew at 07:00 GMT). So the date and hour are
+        wall-clock (naive local) and the offset is the one true on the due
+        date.
         """
         if not self.fetched_at:
             return None
@@ -734,10 +726,9 @@ class FrameStore:
         """When the next DRAW is due, as a timestamp; None before the first one.
 
         The same moment `scheduled_refresh_due` waits for, as a number Home
-        Assistant can use. Until 2026-09-24 the only machine-readable times
-        were the last collection and the last wake, and the dashboard derived
-        "Next Wake" from the collection -- which since the check/draw split is
-        one to three days old, so it read "Due Now" permanently.
+        Assistant can use. The last collection is one to three days old since
+        the check/draw split, so "Next Wake" must not be derived from it: it
+        would read "Due Now" permanently.
         """
         due = self._refresh_due_at()
         return due.timestamp() if due else None
@@ -828,15 +819,12 @@ class FrameStore:
         if not scored:
             raise RuntimeError("no candidate preview could be downloaded")
 
-        # ANY ACCEPTABLE PHOTO, NOT ALWAYS THE CALMEST (2026-09-25).
+        # ANY ACCEPTABLE PHOTO, NOT ALWAYS THE CALMEST.
         # Max busyness is the quality gate; below it, every photo is good
-        # enough for the panel. This used to take the calmest candidate every
-        # time, and with twenty candidates scored from a 36-photo album that
-        # is more than half the album per draw -- so the same three or four
-        # calmest photos won again and again. Davide: "I added 39 photos but
-        # only 3/4 are displayed". Now the pick is random among the
-        # acceptable ones; the calmest is only the fallback when every
-        # candidate is too busy.
+        # enough for the panel. Always taking the calmest candidate would let
+        # the same three or four photos win again and again from a small album,
+        # so the pick is random among the acceptable ones; the calmest is only
+        # the fallback when every candidate is too busy.
         import random as _random
         scored.sort(key=lambda row: row[0])
         acceptable = [row for row in scored if row[0] <= max_busyness]
@@ -1368,17 +1356,16 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path == "/next":
-            # CHANGE THE NEXT PHOTO, NOT THE PHOTO NOW (2026-09-25).
+            # CHANGE THE NEXT PHOTO, NOT THE PHOTO NOW.
             #
             # By default this renders a different photo and HOLDS it for the
             # scheduled draw, exactly like the preview made after each draw:
             # the frame still changes on its schedule, with this photo instead.
-            # It used to render an ASKED-FOR photo, which the next check (within
-            # hours) delivers -- a redraw nobody meant, from a button pressed to
-            # see what else the album had.
+            # It does not render an ASKED-FOR photo for the next check to deliver:
+            # that would be a redraw nobody meant, from a button pressed to see
+            # what else the album had.
             #
-            # `?now=1` keeps the old meaning for anyone who wants it: the next
-            # check draws it.
+            # `?now=1` asks for exactly that: the next check draws it.
             now = query.get("now", ["0"])[0] in ("1", "true", "yes")
             generation = store.rotate(preview=not now)
             store.last_error = None

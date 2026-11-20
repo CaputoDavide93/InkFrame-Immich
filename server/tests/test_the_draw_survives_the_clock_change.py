@@ -1,22 +1,19 @@
 """The next draw is one moment, worked out once, true across a clock change.
 
-Found by the 2026-10-22 review, three days before the clocks went back on
-Sun 25 Oct 2026. `next_refresh_at`, `next_refresh_description` and
-`scheduled_refresh_due` each did their own date arithmetic on
-`fromtimestamp(...).astimezone()`, which carries the FIXED offset of the last
-collection. Adding days kept that offset, so a photo collected in BST and due
-after the change was reported to Home Assistant as 06:00 GMT while the panel,
-reading the hour, drew at 07:00 GMT. One helper now builds the due date as
-local wall-clock time and takes the offset true on that date.
+`next_refresh_at`, `next_refresh_description` and `scheduled_refresh_due`
+share one helper that builds the due date as local wall-clock time and takes
+the offset true on that date. Doing date arithmetic on
+`fromtimestamp(...).astimezone()` would carry the FIXED offset of the last
+collection, so a photo collected in BST and due after the clocks go back
+would be reported as 06:00 GMT while the panel drew at 07:00 GMT.
 
-Also here: the settings file is written atomically, so a crash mid-write can
-no longer leave half a JSON document that `load` reads as "back to Random".
+Also here: the settings file is written atomically, so a crash mid-write
+cannot leave half a JSON document that `load` reads as "back to Random".
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import json
 import os
 import sys
 import time

@@ -1,7 +1,7 @@
 """A smart search stops after max_pages even when it never fills `want`.
 
 CLIP ranks the whole library, so Immich always offers a next page. A query
-whose matches are mostly portraits never reaches `want`, and the loop used to
+whose matches are mostly portraits never reaches `want`, and the loop must not
 walk every page of the library.
 """
 import pathlib

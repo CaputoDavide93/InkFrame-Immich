@@ -14,6 +14,9 @@
 | [home-assistant.md](home-assistant.md) | The `inkframe` integration: device, entities, polling |
 | [operations.md](operations.md) | Running the renderer |
 | [releasing.md](releasing.md) | How the renderer, integration and firmware each ship |
+| [what-to-buy.md](what-to-buy.md) | The one panel to order, what is unverified, prices with dates |
+| [immich-compatibility.md](immich-compatibility.md) | Which Immich releases were checked, and how to record one |
+| [battery-measurement.md](battery-measurement.md) | How to measure battery life; vendor claims marked as such |
 | [troubleshooting.md](troubleshooting.md) | Symptom-first fixes |
 
 Diagrams, the demo image and the social preview live in [assets/](assets/); they are drawn by `tools/gen_diagram.py` and `tools/gen_brand.py`. The screenshots are taken by `tools/screenshots/take_screenshots.py` (`make screenshots`).

@@ -29,22 +29,20 @@ SOURCE_SEARCH = "Search"
 NO_ALBUMS = "(no albums in Immich)"
 
 # Settings exposed as numbers. Contrast and candidates are deliberately NOT
-# here (decided 2026-09-17): contrast overlaps the tone curve, and twenty
+# here: contrast overlaps the tone curve, and twenty
 # candidates is right -- more only costs time. Both stay settable on the server
 # by environment variable.
 #
-# Sleep interval and OTA window were firmware substitutions until 2026-09-17.
-# They now travel to the panel in the /wake reply, so changing them here needs
-# no reflash and takes effect from the wake after next.
+# Sleep interval and OTA window travel to the panel in the /wake reply, so
+# changing them here needs no reflash and takes effect from the wake after next.
 #
 #   key, name, min, max, step, entity_category ("config" hides it behind the
 #   device page's settings section), icon, unit
 NUMBER_SETTINGS: tuple[tuple[str, str, float, float, float, str | None, str, str | None], ...] = (
     ("max_busyness", "Max busyness", 1, 100, 0.5, None, "mdi:blur", None),
     # How often the panel WAKES to check. Not how often the photo changes:
-    # that is `refresh_days`, below (2026-09-24 -- the dashboard had labelled
-    # this "New photograph every" and read 6 h for a frame that draws every
-    # third day).
+    # that is `refresh_days`, below. Do not label this "New photograph every":
+    # it would read 6 h for a frame that draws every third day.
     ("sleep_hours", "Sleep interval", 1, 336, 1, None, "mdi:sleep", "h"),
     ("refresh_days", "Photo every", 1, 30, 1, None, "mdi:calendar-refresh", "d"),
     ("refresh_hour", "Photo hour", 0, 23, 1, "config", "mdi:clock-time-seven-outline", "h"),

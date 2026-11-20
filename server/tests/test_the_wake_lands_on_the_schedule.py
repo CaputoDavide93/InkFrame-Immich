@@ -1,14 +1,12 @@
 """The panel wakes on the schedule's clock, not its own.
 
-Found 26 Oct 2026. The renderer answered every `/wake` with the bare sleep
-interval, so the check-ins were a free-running timer that drifted around the
-clock: 06:57, 12:54, 18:50, 00:46, 06:42. Each "six hours" came back about
-3 min 55 s early, because the ESP32-C3's deep-sleep clock runs about 1.1 %
-fast. On 26 Oct the 06:42 check was told "nothing new, next draw Mon 26 Oct
-07:00" and went back to sleep for six hours, so the 07:00 photo went up at
-about 12:40.
+The renderer must not answer `/wake` with the bare sleep interval: check-ins
+would be a free-running timer drifting around the clock, because the
+ESP32-C3's deep-sleep clock runs about 1.1 % fast and each "six hours" comes
+back about 3 min 55 s early. A check that landed before the draw hour would
+then sleep a whole interval and the 07:00 photo would go up hours late.
 
-`sleep_seconds` is now "until the next slot". Slots are wall-clock times
+`sleep_seconds` is "until the next slot". Slots are wall-clock times
 anchored on the draw hour (07:00, 13:00, 19:00, 01:00 at a 6 h interval), with
 a margin so the panel lands just AFTER a slot, never just before it. A panel
 that still lands early is sent back to bed for a minute or two, never for a
@@ -30,8 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import app  # noqa: E402
 
 UTC = dt.timezone.utc
-# Measured from the renderer's log, 25-26 Oct 2026: six commanded hours came
-# back as 5 h 56 min 5 s between checks, about 7 s of which is the wake itself.
+# Six commanded hours come back as 5 h 56 min 5 s between checks, about 7 s of
+# which is the wake itself.
 MEASURED_FAST = 0.011
 CHECK_AWAKE_S = 7
 
@@ -143,8 +141,8 @@ class AFastClockConvergesOnTheGrid(unittest.TestCase):
 class TheClockChange(unittest.TestCase):
 
     def test_autumn_the_morning_slot_is_0700_gmt(self):
-        """Sun 25 Oct 2026, 02:00 BST becomes 01:00 GMT. The wake the log
-        shows at 06:57 GMT goes to 07:00 GMT, three minutes, not six hours."""
+        """On the autumn change (02:00 BST becomes 01:00 GMT) a wake at
+        06:57 GMT goes to 07:00 GMT, three minutes, not six hours."""
         with _London():
             now = _at(2026, 10, 25, 6, 57, 23)
             sleep = app.sleep_until_next_check(now, 6, 7, _local_due(2026, 10, 26))
@@ -190,8 +188,8 @@ class TheClockChange(unittest.TestCase):
 class LongIntervals(unittest.TestCase):
 
     def test_a_week_long_interval_still_wakes_for_the_draw(self):
-        """At the public default of 168 h, the panel used to sleep a week and
-        draw whenever it woke. It now wakes on the draw morning at 07:00."""
+        """At the public default of 168 h, the panel wakes on the draw morning
+        at 07:00, not a week after whenever it last woke."""
         with _London():
             now = _at(2026, 10, 26, 7, 1)
             sleep = app.sleep_until_next_check(now, 168, 7, _local_due(2026, 10, 29))

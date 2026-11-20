@@ -1,4 +1,5 @@
-FROM python:3.12-slim
+# Pinned by digest for reproducible builds — re-pin deliberately for updates.
+FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159
 
 # uid 1000, like every other always-on service in the stack. The docs have
 # said "the process runs as uid 1000" since the secrets moved to 0644 files;

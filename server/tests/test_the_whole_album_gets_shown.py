@@ -1,11 +1,9 @@
 """Every acceptable photo in the album gets its turn.
 
-Davide, 2026-09-25: "I added 39 photos in the album but only 3/4 are
-displayed." 36 of the 39 were eligible (three PNGs have no camera metadata and
-are skipped on purpose). The pick took the CALMEST of twenty scored candidates
-every time -- more than half the album per draw -- so the same few calmest
-photos won again and again, and the recently-shown list was forgotten at
-every restart, so they came straight back.
+Photos without camera metadata (PNGs) are skipped on purpose; every other
+photo must come up. Taking the CALMEST of twenty scored candidates every time
+would let the same few photos win again and again, and a recently-shown list
+forgotten at every restart would bring them straight back.
 """
 from __future__ import annotations
 
