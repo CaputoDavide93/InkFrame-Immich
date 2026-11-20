@@ -123,9 +123,9 @@ class ACheckIsNotADraw(unittest.TestCase):
     def test_a_quiet_wake_does_not_rotate(self):
         """The expensive mistake: burning a photo nobody will see.
 
-        Since 2026-09-24 a photo IS rendered between draws -- the held preview
-        -- but never on a check: it renders in the background after a
-        collection, and a check leaves it waiting (see the preview tests)."""
+        A photo IS rendered between draws (the held preview), but never on a
+        check: it renders in the background after a collection, and a check
+        leaves it waiting (see the preview tests)."""
         source = (Path(__file__).resolve().parents[1]
                   / "src" / "app.py").read_text(encoding="utf-8")
         wake = source[source.index('if path == "/wake":'):]
@@ -139,10 +139,9 @@ class ACheckIsNotADraw(unittest.TestCase):
 class TheNextPhotoIsAPreview(unittest.TestCase):
     """After a display ACK the next photo is rendered and HELD for the draw.
 
-    Davide, 2026-09-24, twice: "cannot be the same current photo as next".
-    "Up next" repeated the photo on the wall until the next scheduled draw.
-    Now it previews the one that will go up -- and the preview must never go
-    up early, which is the difference between it and New photo now.
+    "Up next" previews the photo that will go up, never the one already on
+    the wall -- and the preview must never go up early, which is the
+    difference between it and New photo now.
     """
 
     def _store(self, tmp):
@@ -187,9 +186,8 @@ class TheNextPhotoIsAPreview(unittest.TestCase):
         return sent[0]
 
     def test_change_next_photo_holds_it_for_the_schedule(self):
-        """Davide, 2026-09-25: "change the next photo that will be picked to
-        the next round". The button used to render an asked-for photo, which
-        the next check -- hours away, not days -- drew on the glass."""
+        """The button holds an asked-for photo for the schedule: it must not
+        be drawn on the glass by the next check, which is hours away."""
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             store = self._store(tmp)
@@ -248,10 +246,10 @@ if __name__ == "__main__":
 def test_the_next_draw_is_a_timestamp_home_assistant_can_use(tmp_path):
     """`next_refresh_at` is the machine-readable twin of the prose schedule.
 
-    The dashboard used to derive "Next Wake" from the last COLLECTION, which
-    since the check/draw split is days old, so it read "Due Now" for ever
-    (2026-09-24). The integration now exposes the heartbeat and this time
-    instead; both must exist and agree with the description.
+    "Next Wake" cannot be derived from the last COLLECTION, which is days
+    old, or it would read "Due Now" for ever. The integration reads the
+    heartbeat and this time instead; both must exist and agree with the
+    description.
     """
     import datetime as dt
     import app
@@ -269,12 +267,11 @@ def test_the_next_draw_is_a_timestamp_home_assistant_can_use(tmp_path):
 
 
 def test_the_heartbeat_survives_a_restart(tmp_path):
-    """A renderer restart used to blank Last check-in until the next wake.
+    """A renderer restart must not blank Last check-in until the next wake.
 
-    Every deploy restarts the renderer, several a day, and the heartbeat was
-    kept only in memory -- so Home Assistant read "unknown" and the dashboard
-    "Next wake: —" for up to a whole sleep interval on a healthy frame
-    (2026-09-24). It is saved beside the frame state now.
+    Every deploy restarts the renderer, so the heartbeat is saved beside the
+    frame state: otherwise Home Assistant reads "unknown" and the dashboard
+    "Next wake: —" for up to a whole sleep interval on a healthy frame.
     """
     import time
     import app

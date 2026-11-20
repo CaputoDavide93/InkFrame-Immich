@@ -6,7 +6,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import InkFrameConfigEntry
-from .const import SOURCE_SEARCH
 from .entity import InkFrameEntity
 
 

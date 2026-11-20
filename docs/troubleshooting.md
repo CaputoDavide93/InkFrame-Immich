@@ -4,12 +4,27 @@ Find your symptom, then read down to the fix. For anything not listed, [open an 
 
 | Symptom | Go to |
 |---|---|
+| The frame looks fine but nothing has changed for weeks | [A dead battery looks identical to a healthy frame](#a-dead-battery-looks-identical-to-a-healthy-frame) |
 | The frame shows the same photo and I want a new one | [The panel is asleep](#the-panel-is-asleep-and-i-need-it-now) and [The photo did not change](#the-photo-did-not-change) |
 | Home Assistant setup says it could not reach the renderer | [Setup says "Could not reach an InkFrame renderer"](#setup-says-could-not-reach-an-inkframe-renderer) |
 | The Source select lacks a person or an album | [People are missing](#people-i-expect-are-missing-from-the-source-select), [Albums](#i-made-an-album-in-immich-and-the-picker-does-not-offer-it) |
 | `/wake` or `/next` fails with "nothing matched" | [Nothing matched](#wake-and-next-fail-with-nothing-matched) |
 | The picture is speckled or a negative | [Too busy](#the-renderer-says-every-candidate-was-too-busy), [Negative](#the-picture-is-a-negative) |
 | The container cannot read the API key | [Docker key](#docker-the-container-cannot-read-the-api-key) |
+
+## A dead battery looks identical to a healthy frame
+
+E-paper keeps its picture with no power. A frame whose cell is flat shows the same photo, equally sharp, as one that drew this morning, and the panel cannot tell you: its battery voltage is not wired to the chip, so there is no battery sensor.
+
+What happened on the author's frame: it stopped collecting for four days and was found only because someone asked for a new photo and nothing changed. The cause there was a failed wake, not a flat cell, but the symptom is the same, and nothing was watching. The story is in [Wake and sleep](wake-and-sleep.md#the-failure-you-cannot-see).
+
+How to tell:
+
+1. Look at `Last check-in` in Home Assistant, or `last_wake_at` in `/status`. If it is older than a few sleep intervals, the panel is not waking.
+2. Plug in USB-C and press reset. If it checks in, the cell was flat (or the panel was off Wi-Fi); if not, see [asleep or dead](#the-panel-is-asleep-and-i-need-it-now).
+3. Set the alert described in [Knowing it stopped](wake-and-sleep.md#knowing-it-stopped) so you hear about it.
+
+To work out how long a charge lasts on your settings, see [Measuring battery life](battery-measurement.md).
 
 ## The panel is asleep and I need it now
 

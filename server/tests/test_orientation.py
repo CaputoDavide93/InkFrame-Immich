@@ -1,6 +1,6 @@
 """The landscape filter is the whole point of the service, so it is pinned hard.
 
-Every case below is a real shape seen in this library on 2026-09-16, checked
+Every case below is a real shape seen in this library, checked
 against Immich's own orientation-corrected thumbnails (14/14 agreement).
 """
 import sys, pathlib
@@ -103,8 +103,7 @@ def test_screenshots_and_downloads_are_rejected(exif):
 def test_album_assets_are_fetched_by_search_not_from_the_album_endpoint():
     """`/api/albums/{id}` returns assetCount but NO assets key, so reading
     assets from it yields an empty list and the frame reports an empty album
-    while Immich shows sixteen photos in it. Verified against Immich on
-    2026-09-17."""
+    while Immich shows sixteen photos in it."""
     import inspect
     from immich import Immich
 

@@ -734,9 +734,9 @@ def test_restore_runs_after_the_attributes_it_touches_are_set():
 
 
 def test_asking_for_a_generation_that_is_gone_is_an_error_not_another_photo():
-    """It used to fall back to the newest frame, so /preview.png?gen=999
-    answered 200 with a different picture. A card captioned 'On the panel'
-    would then show something that is not on the panel."""
+    """It must not fall back to the newest frame: /preview.png?gen=999
+    answering 200 with a different picture would make a card captioned 'On
+    the panel' show something that is not on the panel."""
     import threading
     import app
 
@@ -816,9 +816,9 @@ def test_one_picture_collected_restores_as_one_generation(tmp_path):
 
 
 def test_restarting_does_not_consume_a_photo():
-    """A rebuild used to advance the generation, so the panel was instantly a
-    step behind and, on a weekly cycle, the frame rotated per deploy rather
-    than per week."""
+    """A rebuild must not advance the generation, or the panel would be
+    instantly a step behind and, on a weekly cycle, the frame would rotate per
+    deploy rather than per week."""
     import ast, inspect
     import app
 
@@ -907,15 +907,13 @@ def test_source_options_reads_coordinator_data_before_using_it():
 
 
 def test_a_failed_people_count_says_so_instead_of_only_logging():
-    """On 2026-09-22 this container started before Immich was listening.
+    """A container that starts before Immich is listening must say so.
 
-    The one daily count died on a refused connection, was logged and
-    swallowed, and `/people` served `{}` for the next 22 hours. In Home
-    Assistant that meant the three `Include <person>` switches -- which are
-    created only for people the renderer calls eligible -- were never created
-    at all, and the People source had nobody to draw from. Nothing was broken;
-    the renderer had asked once, at the only minute of the day the answer was
-    unavailable.
+    The one daily count can die on a refused connection. If that were only
+    logged and swallowed, `/people` would serve `{}` for the next 22 hours and
+    Home Assistant would never create the `Include <person>` switches (made
+    only for people the renderer calls eligible), leaving the People source
+    nobody to draw from.
 
     A caller cannot retry an outcome it cannot see, so the count reports one.
     """
@@ -1081,7 +1079,7 @@ def test_a_valid_ack_opts_in_and_later_bmp_downloads_do_not_acknowledge(tmp_path
     _renderer_handler(store, "/frame.bmp").do_GET()
     assert store.fetched_generation == 1
 
-# --- a long OTA window makes a check hold the window (2026-10-22) -----------
+# --- a long OTA window makes a check hold the window -----------
 
 def _wake(store, ota_seconds):
     import json

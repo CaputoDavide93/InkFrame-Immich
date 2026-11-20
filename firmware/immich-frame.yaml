@@ -34,11 +34,9 @@ substitutions:
   # THE BACKSTOP'S SLEEP, and it is deliberately SHORT.
   #
   # `deep_sleep:` takes a static duration, so the automatic expiry cannot use
-  # the server's `sleep_seconds`. It used to be 168h, which meant every path
-  # except the happy one slept for a WEEK: stay_awake left on, a fetch that
-  # kept failing, or simply a slow wake. Measured 2026-09-21 -- the panel last
-  # drew on 17 September with the interval set to 72h, and was not going to
-  # wake until the 24th.
+  # the server's `sleep_seconds`. A long value would make every path except the
+  # happy one sleep for a WEEK: stay_awake left on, a fetch that kept failing,
+  # or simply a slow wake.
   #
   # An hour is the right answer for a path that has already gone wrong. One
   # extra wake costs a few seconds of radio; a silent week costs the whole
@@ -55,7 +53,7 @@ substitutions:
   # 300s, not 120s. This is the AUTOMATIC backstop and it is a race the
   # normal path must always win: wifi + /wake + download + a 7.5" full
   # refresh (~20s) + the OTA hold is comfortably under a minute on a good
-  # wake, but a slow fetch and a retry used to cross 120s -- and losing that
+  # wake, but a slow fetch and a retry can cross 120s -- and losing that
   # race costs a week, because the backstop cannot read `sleep_seconds`.
   awake_for: 300s
   # Fallback OTA window, see above. Normally the server's value is used.

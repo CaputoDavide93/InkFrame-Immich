@@ -55,7 +55,7 @@ The trade-off: the panel sleeps for days and cannot be woken from the network, s
 2. **Flash the panel** with `esphome run firmware/immich-frame.yaml` after filling in `firmware/secrets.yaml`.
 3. **Add the integration** through HACS (custom repository, category Integration), restart Home Assistant, then **Settings → Devices & Services → Add Integration → InkFrame for Immich**.
 
-You need an Immich API key and a shared token first, the hardware, and Docker. The details and every command are in [Quick Start](#-quick-start) and [docs/setup.md](docs/setup.md).
+What to order is in [What to buy](docs/what-to-buy.md). You need an Immich API key and a shared token first, the hardware, and Docker. The details and every command are in [Quick Start](#-quick-start) and [docs/setup.md](docs/setup.md).
 
 ### What you get
 
@@ -80,11 +80,22 @@ You need an Immich API key and a shared token first, the hardware, and Docker. T
 | Other e-paper panels | ❔ Unverified. The renderer's size is a constant and the firmware needs a matching display model; see [Hardware](docs/hardware.md#other-panels) |
 | Colour or greyscale panels | ❌ Not supported: the dither target is one bit |
 | Renderer in Docker (Python 3.12 image) | ✅ Tested: pytest in CI and the author's live renderer |
-| Immich | ✅ Tested on the author's server. The release is not recorded, so other versions are unverified. Calls used: [docs/how-it-works.md](docs/how-it-works.md#what-the-renderer-asks-immich) |
+| Immich | ✅ Tested on the author's server. The release is not recorded, so other versions are unverified; see the [compatibility matrix](docs/immich-compatibility.md). Calls used: [docs/how-it-works.md](docs/how-it-works.md#what-the-renderer-asks-immich) |
 | Home Assistant | ✅ Config flow and entities exercised on 2026.9.4 for the screenshots; hassfest and HACS validation run in CI; 2025.1.0 is the declared minimum and unverified |
 | ESPHome 2026.9 | ✅ Config validated in CI and flashed to the author's panel |
 
 Running other hardware or another Immich release? [Open an issue](https://github.com/CaputoDavide93/InkFrame-Immich/issues) with the details listed under [Contributing](#-contributing). This is an independent project, not affiliated with or endorsed by Seeed Studio or Immich.
+
+---
+
+## 📷 On the wall
+
+<!-- TODO(owner): replace with real photos and a short video of the frame on a shelf. -->
+<!-- TODO(owner): frame on a shelf, hero photo -->
+<!-- TODO(owner): wake, refresh flash and result, 20 to 30 s clip -->
+<!-- TODO(owner): dithered results, before and after strips -->
+
+Real photographs of a built frame are not published yet. The images in this README are drawn demos.
 
 ---
 
@@ -197,6 +208,9 @@ Step by step, with a screenshot of each Home Assistant screen: [docs/setup.md](d
 | [FAQ](docs/faq.md) | Can I wake the panel, how long does the battery last, other panels, privacy, colour |
 | [How it works](docs/how-it-works.md) | The three parts, one wake, how a photo is chosen, why rendered is not displayed |
 | [Troubleshooting](docs/troubleshooting.md) | Symptom first: asleep or dead, photo did not change, empty source, negative picture |
+| [What to buy](docs/what-to-buy.md) | The one panel, what is unverified, dated prices |
+| [Immich compatibility](docs/immich-compatibility.md) | Releases checked, and how to report yours |
+| [Battery measurement](docs/battery-measurement.md) | Vendor claim versus measured; how to measure |
 | [Every doc](docs/README.md) | Architecture, API, rendering, firmware, hardware, operations, releasing |
 
 ---
@@ -282,7 +296,7 @@ InkFrame-Immich/
 │   └── screenshots/            # 📸 make screenshots: stand-in Immich, real renderer, real Home Assistant
 ├── Makefile                    # 🔧 check, test, docs, diagram, brand, screenshots
 ├── llms.txt                    # 🤖 the project on one plain-text page
-├── AGENTS.md  CLAUDE.md        # 🧭 instructions for contributors' tools
+├── AGENTS.md                   # 🧭 instructions for contributors' tools
 ├── hacs.json                   # 🏠 HACS metadata
 └── CHANGELOG.md  CONTRIBUTING.md  SECURITY.md  LICENSE
 ```
@@ -304,7 +318,9 @@ The tests pin the parts that are easy to get wrong and hard to notice: the orien
 
 ## 🛠️ Troubleshooting
 
-The two that catch everyone: a panel that is asleep looks identical to a dead one, and a photo the panel never fetched looks identical to one on the wall. Both, and the rest, in [Troubleshooting](docs/troubleshooting.md).
+The two that catch everyone: a panel that is asleep looks identical to a dead one, and a photo the panel never fetched looks identical to one on the wall.
+
+**A dead battery looks identical to a healthy frame.** E-paper keeps its picture with no power and the cell's voltage is not readable, so a flat frame shows the last photo as sharply as a fresh one. Watch `Last check-in` in Home Assistant, not the wall: [the full story](docs/troubleshooting.md#a-dead-battery-looks-identical-to-a-healthy-frame). The rest of the symptoms are in [Troubleshooting](docs/troubleshooting.md).
 
 ---
 
