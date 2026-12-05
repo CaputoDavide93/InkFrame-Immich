@@ -255,6 +255,8 @@ class Source:
         Random and the defaults: the household's choice gone without a word.
         A temporary file beside it, flushed and fsynced, then renamed over
         it, means the file on disk is always the old one or the new one.
+
+        Raises OSError when the write fails; callers roll back and report it.
         """
         tmp = f"{self.path}.tmp"
         try:
@@ -273,6 +275,9 @@ class Source:
                 os.unlink(tmp)
             except OSError:
                 pass
+            # A choice that will not survive a restart is not saved: the
+            # caller restores its previous values and answers with a failure.
+            raise
 
     @staticmethod
     def _coerce(key: str, raw: object):
@@ -293,8 +298,14 @@ class Source:
         if unknown:
             raise ValueError(f"unknown settings: {', '.join(sorted(unknown))}")
         coerced = {k: self._coerce(k, v) for k, v in changes.items()}
+        previous = dict(self.settings)
         self.settings.update(coerced)
-        self.save()
+        try:
+            self.save()
+        except OSError:
+            self.settings.clear()
+            self.settings.update(previous)
+            raise
         return self.settings
 
     def set(self, mode: str, person: str = "", days: int | None = None,
@@ -312,6 +323,8 @@ class Source:
         # leaving mode 'search' with nothing to search for.
         if mode == "search" and not (self.query if query is None else query.strip()):
             raise ValueError("mode 'search' needs something to search for")
+        previous = (self.mode, self.person, self.people, self.album,
+                    self.query, self.days)
         self.mode = mode
         self.person = person
         # The people list and album are kept even when another mode is active,
@@ -325,7 +338,12 @@ class Source:
             self.query = query.strip()
         if days is not None:
             self.days = int(days)
-        self.save()
+        try:
+            self.save()
+        except OSError:
+            (self.mode, self.person, self.people, self.album,
+             self.query, self.days) = previous
+            raise
 
     def describe(self) -> str:
         if self.mode == "person":
@@ -1212,6 +1230,9 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as exc:
                     self._json(400, {"error": str(exc)})
                     return
+                except OSError:
+                    self._json(500, {"error": "could not save the settings"})
+                    return
                 if "require_camera" in changes:
                     # Eligibility drives HA's Source options. Recount now so
                     # turning the switch off does not leave people hidden for a day.
@@ -1239,6 +1260,9 @@ class Handler(BaseHTTPRequestHandler):
                     # `last_error` stays for things that actually went wrong
                     # with a render, which is what Home Assistant surfaces.
                     self._json(400, {"error": str(exc)})
+                    return
+                except OSError:
+                    self._json(500, {"error": "could not save the source"})
                     return
                 LOG.info("source set by push: %s", store.source.describe())
             self._json(200, {"mode": store.source.mode,
