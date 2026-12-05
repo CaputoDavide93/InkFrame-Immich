@@ -1144,3 +1144,64 @@ def test_a_flash_window_is_the_threshold_the_button_sets():
     well above the 20-second default, or the button opens nothing."""
     import app
     assert 20 < app.FLASH_WINDOW_SECONDS <= 300
+
+
+# ---- a choice that cannot be saved is not a choice that was made ----------
+
+def _unwritable(monkeypatch):
+    import app
+
+    def refuse(*_a, **_k):
+        raise OSError("read-only file system")
+
+    monkeypatch.setattr(app.os, "replace", refuse)
+
+
+def test_a_failed_save_raises_and_leaves_no_temp_file(tmp_path, monkeypatch):
+    import app
+
+    source = app.Source(str(tmp_path / "state.json"))
+    _unwritable(monkeypatch)
+    with pytest.raises(OSError):
+        source.save()
+    assert not pathlib.Path(source.path + ".tmp").exists()
+
+
+def test_a_source_change_that_cannot_be_saved_is_rolled_back(tmp_path, monkeypatch):
+    import app
+
+    source = app.Source(str(tmp_path / "state.json"))
+    before = (source.mode, source.person, list(source.people), source.album,
+              source.query, source.days)
+    _unwritable(monkeypatch)
+    with pytest.raises(OSError):
+        source.set("search", query="cats", days=3, people=["Ann"], album="x")
+    assert (source.mode, source.person, source.people, source.album,
+            source.query, source.days) == before
+
+
+def test_a_settings_change_that_cannot_be_saved_is_rolled_back(tmp_path, monkeypatch):
+    import app
+
+    source = app.Source(str(tmp_path / "state.json"))
+    key = next(iter(app.SETTING_SPEC))
+    kind, lo, hi, default = app.SETTING_SPEC[key]
+    before = dict(source.settings)
+    new = (not before[key]) if kind is bool else (lo if before[key] != lo else hi)
+    _unwritable(monkeypatch)
+    with pytest.raises(OSError):
+        source.update_settings({key: new})
+    assert source.settings == before
+
+
+@pytest.mark.parametrize("url", ["/source?mode=search&query=cats",
+                                 "/settings?require_camera=0"])
+def test_the_endpoints_answer_5xx_when_persistence_fails(tmp_path, monkeypatch, url):
+    import app
+
+    store = _store(tmp_path)
+    store.source = app.Source(store.source.path)
+    _unwritable(monkeypatch)
+    handler = _renderer_handler(store, url)
+    handler.do_GET()
+    assert handler.response_codes == [500]

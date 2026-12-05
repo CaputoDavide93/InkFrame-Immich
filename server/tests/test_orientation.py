@@ -113,7 +113,7 @@ def test_album_assets_are_fetched_by_search_not_from_the_album_endpoint():
     assert '_call(f"/api/albums/{album_id}")' not in source
 
 
-def test_a_search_needs_something_to_search_for():
+def test_a_search_needs_something_to_search_for(tmp_path):
     """An empty query would match the whole library, quietly turning Search
     into Random under a label that says otherwise."""
     import sys, pathlib
@@ -121,7 +121,7 @@ def test_a_search_needs_something_to_search_for():
     import app
 
     source = app.Source.__new__(app.Source)
-    source.path = "/dev/null"
+    source.path = str(tmp_path / "state.json")  # a real file: a failed save now raises
     source.mode, source.person, source.people = "random", "", []
     source.album, source.query, source.days = "", "", 90
     source.settings = {}
@@ -144,7 +144,7 @@ def test_search_is_trimmed_to_the_best_matches():
     assert "len(out) < want" in source
 
 
-def test_clearing_the_search_box_cannot_leave_a_stale_term():
+def test_clearing_the_search_box_cannot_leave_a_stale_term(tmp_path):
     """Home Assistant's text field can be emptied. If the server kept the old
     term the box would read empty while the frame still searched for it."""
     import sys, pathlib
@@ -152,7 +152,7 @@ def test_clearing_the_search_box_cannot_leave_a_stale_term():
     import app
 
     source = app.Source.__new__(app.Source)
-    source.path = "/dev/null"
+    source.path = str(tmp_path / "state.json")  # a real file: a failed save now raises
     source.mode, source.person, source.people = "search", "", []
     source.album, source.query, source.days = "", "cat", 90
     source.settings = {}

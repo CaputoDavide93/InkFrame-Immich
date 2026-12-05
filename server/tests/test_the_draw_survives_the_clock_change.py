@@ -107,7 +107,9 @@ class TheSettingsFileIsWrittenAtomically(unittest.TestCase):
                 raise OSError("disk full")
 
             with mock.patch.object(app.json, "dump", half_then_die):
-                src.save()
+                # The failure now propagates, so no caller reports success.
+                with self.assertRaises(OSError):
+                    src.save()
             self.assertEqual(Path(path).read_text(), before, "the live file was never touched")
             self.assertEqual(sorted(os.listdir(d)), ["source.json"], "no temp file left behind")
             self.assertEqual(app.Source(path).album, "Holidays")
