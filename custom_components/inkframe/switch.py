@@ -16,15 +16,26 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: InkFrameConfigEntry, add: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    entities: list[SwitchEntity] = [RequireCameraSwitch(coordinator),
-                                   PortraitsSwitch(coordinator)]
     # One switch per person who has enough photos. Home Assistant has no
     # multi-select entity; a row of switches is the native way to say "these
-    # people". Someone who becomes eligible later appears after a reload.
-    for name, info in sorted(coordinator.people.items()):
-        if isinstance(info, dict) and info.get("eligible"):
-            entities.append(IncludePersonSwitch(coordinator, name))
+    # people". Someone who becomes eligible later is added on the next poll.
+    known: set[str] = set()
+
+    def _add_new_people() -> None:
+        fresh = [
+            IncludePersonSwitch(coordinator, name)
+            for name, info in sorted(coordinator.people.items())
+            if name not in known and isinstance(info, dict) and info.get("eligible")
+        ]
+        known.update(switch._person for switch in fresh)
+        if fresh:
+            add(fresh)
+
+    entities: list[SwitchEntity] = [RequireCameraSwitch(coordinator),
+                                   PortraitsSwitch(coordinator)]
     add(entities)
+    _add_new_people()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_people))
 
 
 class RequireCameraSwitch(InkFrameEntity, SwitchEntity):

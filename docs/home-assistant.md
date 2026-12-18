@@ -28,7 +28,7 @@ The poll interval is an option on the integration; the default is 300 seconds.
 | **Photographs only** | switch | The EXIF camera filter. Config section |
 | **On the panel** | image | The photo acknowledged after the panel's display update |
 | **Up next** | image | The most recent render, which the panel collects at its next wake |
-| **Portraits** | switch | Off: portraits are cropped to fit. On: they are skipped |
+| **Portraits** | switch | On: portraits are cropped to fit. Off: they are skipped |
 | **Photo** | sensor | Filename, with taken date, source and busyness as attributes |
 | **Busyness** | sensor | The chosen photo's score |
 | **On panel** | binary sensor | Whether the panel acknowledged the rendered generation |

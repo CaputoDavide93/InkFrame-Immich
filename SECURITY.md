@@ -8,10 +8,11 @@ rather than a public issue. You should hear back within a week.
 
 ## What this project touches
 
-- **Your photographs.** The renderer downloads Immich previews, keeps the current and previous rendered frame in memory, and serves them over plain HTTP to clients that present the shared bearer token. Nothing is written to disk except the state file.
+- **Your photographs.** The renderer downloads Immich previews, keeps the current and previous rendered frame in memory, and serves them over plain HTTP to clients that present the shared bearer token. It also writes to `/data`: the rendered frame, the panel's acknowledged frame (each a full image of a photograph) and the state files.
 - **An Immich API key.** Read from a file or the environment at start. It is never logged and never returned by any endpoint. Scope it to `asset.read`, `asset.view`, `asset.statistics`, `album.read`, `person.read`; nothing here needs more.
 - **Names of people** from Immich face recognition. They appear in `/status`, `/people` and the Home Assistant entities.
 - **The state file** (`/data/state.json`): source selection and render settings. No secrets.
+- **Everything else in `/data`**: rendered frames and the panel slots are your photographs, and the recently shown list names the assets. Treat all of `/data` as confidential.
 
 ## What it does not do
 
@@ -24,7 +25,7 @@ rather than a public issue. You should hear back within a week.
 - Run the renderer on a network you trust. The bearer token travels over plain HTTP, so anyone who can sniff the network can capture it. Do not expose port 8099 to the internet.
 - The panel fetches over plain HTTP, so the panel and the renderer should share a trusted network.
 - Mount the API key as a Docker secret or a read-only file. Mode 0644 is required for uid 1000 to read it; keep the directory private.
-- Treat `/data` as confidential in backups only if the names of people in your library are sensitive to you.
+- Treat all of `/data` as confidential, and so its backups: it holds rendered copies of your photographs, not only settings.
 
 ## Supported versions
 

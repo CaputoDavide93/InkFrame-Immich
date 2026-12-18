@@ -316,7 +316,10 @@ class Source:
             raise ValueError(f"mode must be one of {', '.join(self.VALID)}")
         if mode == "person" and not person:
             raise ValueError("mode 'person' needs a person name")
-        if mode == "album" and not (album or self.album):
+        # Validate the album the source will HAVE, not the one it had: an empty
+        # `album=` must not pass on the strength of the saved name and then
+        # blank it, which the renderer reads as "the whole library".
+        if mode == "album" and not (self.album if album is None else album.strip()):
             raise ValueError("mode 'album' needs an album name")
         # Validate what the source will BE, not what it was: an empty query
         # must not pass on the strength of the existing term and then blank it,
@@ -333,7 +336,7 @@ class Source:
         if people is not None:
             self.people = [p for p in (x.strip() for x in people) if p]
         if album is not None:
-            self.album = album
+            self.album = album.strip()
         if query is not None:
             self.query = query.strip()
         if days is not None:
@@ -918,6 +921,23 @@ class FrameStore:
         _touch(LAST_OK)
         return generation
 
+    def _random_pool(self, landscape_only: bool) -> list[dict]:
+        """Random landscape candidates, skipping what was shown recently.
+
+        A library no bigger than the recent list (120 photos by default) is
+        entirely excluded, so the filtered search finds nothing and every
+        render would fail. Retry without the exclusions, as the other modes
+        do: a repeat is better than a blank week.
+        """
+        kwargs = dict(want=int(self.source.settings["candidates"]),
+                      require_camera=bool(self.source.settings["require_camera"]),
+                      landscape_only=landscape_only)
+        found = self.client.candidates(exclude=set(self.recent), **kwargs)
+        if not found and self.recent:
+            LOG.info("every random candidate was shown recently; repeating")
+            found = self.client.candidates(exclude=set(), **kwargs)
+        return found
+
     def _pool(self) -> list[dict]:
         """Candidate assets for the selected source, newest bias removed.
 
@@ -937,10 +957,7 @@ class FrameStore:
             if not person_id:
                 LOG.warning("person %r is not a named face in Immich; "
                             "falling back to random", self.source.person)
-                return self.client.candidates(want=int(self.source.settings["candidates"]),
-                                              exclude=set(self.recent),
-                                              require_camera=bool(self.source.settings["require_camera"]),
-                                              landscape_only=landscape_only)
+                return self._random_pool(landscape_only)
             assets = self.client.by_person(person_id, landscape_only=landscape_only,
                                            require_camera=require_camera)
         elif mode == "people":
@@ -963,20 +980,14 @@ class FrameStore:
             if not assets:
                 LOG.warning("no photos for people %s; falling back to random",
                             self.source.people)
-                return self.client.candidates(want=int(self.source.settings["candidates"]),
-                                              exclude=set(self.recent),
-                                              require_camera=bool(self.source.settings["require_camera"]),
-                                              landscape_only=landscape_only)
+                return self._random_pool(landscape_only)
         elif mode == "album":
             albums = self.client.albums()
             album_id = albums.get(self.source.album)
             if not album_id:
                 LOG.warning("album %r does not exist; falling back to random",
                             self.source.album)
-                return self.client.candidates(want=int(self.source.settings["candidates"]),
-                                              exclude=set(self.recent),
-                                              require_camera=bool(self.source.settings["require_camera"]),
-                                              landscape_only=landscape_only)
+                return self._random_pool(landscape_only)
             assets = self.client.by_album(album_id, landscape_only=landscape_only,
                                           require_camera=require_camera)
         elif mode == "search":
@@ -989,10 +1000,7 @@ class FrameStore:
             assets = self.client.recent(days=self.source.days, landscape_only=landscape_only,
                                         require_camera=require_camera)
         else:
-            return self.client.candidates(want=int(self.source.settings["candidates"]),
-                                          exclude=set(self.recent),
-                                          require_camera=bool(self.source.settings["require_camera"]),
-                                          landscape_only=landscape_only)
+            return self._random_pool(landscape_only)
 
         fresh = [a for a in assets if a["id"] not in self.recent]
         if not fresh and assets:

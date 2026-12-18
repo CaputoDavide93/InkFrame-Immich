@@ -24,10 +24,14 @@ brand: venv ## Redraw brand/, the demo image and the social preview
 	$(PYTHON) tools/gen_brand.py
 
 firmware: ## Validate the ESPHome config with example secrets (needs esphome installed)
-	cp firmware/secrets.yaml.example firmware/secrets.yaml
-	sed -i.bak "s|CHANGE_ME_KEY|$$(openssl rand -base64 32)|" firmware/secrets.yaml
-	esphome config firmware/immich-frame.yaml > /dev/null; status=$$?; \
-		rm -f firmware/secrets.yaml firmware/secrets.yaml.bak; exit $$status
+	@# Validates a temporary copy of firmware/, so a real firmware/secrets.yaml
+	@# is never read, overwritten or deleted.
+	tmp=$$(mktemp -d) && \
+		cp -R firmware "$$tmp/firmware" && \
+		cp "$$tmp/firmware/secrets.yaml.example" "$$tmp/firmware/secrets.yaml" && \
+		sed -i.bak "s|CHANGE_ME_KEY|$$(openssl rand -base64 32)|" "$$tmp/firmware/secrets.yaml"; \
+		esphome config "$$tmp/firmware/immich-frame.yaml" > /dev/null; status=$$?; \
+		rm -rf -- "$$tmp"; exit $$status
 
 screenshots: ## Retake docs/assets/screenshots/ from a real renderer and Home Assistant (not CI)
 	test -x .venv-screenshots/bin/python || ( \
