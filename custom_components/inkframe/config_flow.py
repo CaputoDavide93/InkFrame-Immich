@@ -10,6 +10,11 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .const import (
     CONF_SCAN_SECONDS,
@@ -22,6 +27,9 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 async def _probe(hass: HomeAssistant, url: str, token: str) -> tuple[bool, str]:
@@ -72,7 +80,7 @@ class InkFrameConfigFlow(ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema({
             vol.Required(CONF_URL, default=DEFAULT_URL): str,
-            vol.Required(CONF_TOKEN): str,
+            vol.Required(CONF_TOKEN): TOKEN_SELECTOR,
         })
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
@@ -103,7 +111,7 @@ class InkFrameConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=vol.Schema({
                 vol.Required(CONF_URL, default=entry.data.get(CONF_URL, DEFAULT_URL)): str,
-                vol.Required(CONF_TOKEN): str,
+                vol.Required(CONF_TOKEN): TOKEN_SELECTOR,
             }),
             errors=errors,
         )

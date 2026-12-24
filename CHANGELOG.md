@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-24
+
 ### Fixed
 - **An empty album can no longer be saved.** `/source?mode=album&album=` is refused with a 400 and the saved album is kept; it used to be saved empty, and the renderer then drew from the whole library.
 - **Random mode works on a small library.** A library no bigger than the recently shown list (120 photos by default) left nothing after the exclusions and failed every render. It now retries without them, as the other modes do.
@@ -14,6 +16,7 @@ All notable changes to this project are recorded here. The format follows
 - **`make firmware` leaves your `firmware/secrets.yaml` alone.** It validates a temporary copy; it used to overwrite and then delete the real file.
 
 ### Security
+- **The renderer token is masked** in the setup and reconfigure forms.
 - **`SECURITY.md` says what is written to disk.** The rendered frames and the panel slots are in `/data` as well as the state file, so all of `/data` and its backups are confidential.
 
 ## [0.3.2] - 2026-10-26
