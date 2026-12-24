@@ -45,9 +45,6 @@ jobs:
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-10-24
         with:
           category: integration
-          # The domain is not yet in home-assistant/brands; that is a separate
-          # pull request there. Every other HACS check runs.
-          ignore: brands
 
   firmware:
     name: ESPHome config validates
